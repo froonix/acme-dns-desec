@@ -27,7 +27,8 @@ Take a look at the wiki for more examples.
 ## Bugs? Feedback?
 Open a new issue or drop me a line at cs@fnx.li! :-)
 
-Important: This project is **not** affiliated with deSEC e.V.!
+> [!NOTE]
+> This project is **not** affiliated with deSEC e.V.!
 
 ## Important links...
 * [Bugtracker](https://github.com/froonix/acme-dns-desec/issues)
