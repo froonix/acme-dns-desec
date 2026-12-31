@@ -71,34 +71,73 @@ else
 
 if($mode === null || ($mode === 'add' && ($hostname === null || $recordvalue === null)) || ($mode === 'del' && $hostname === null))
 {
-	print("[ACME-DNS-DESEC] dns-01 challenge helper script for deSEC.io DNS API\n");
-	printf("Usage: %s [--{add|del}] <hostname> [<txtvalue>]\n", $base);
-	printf("       %s --cleanup <domain> ...\n\n", $base);
-	printf("       %s --export <domain> ...\n\n", $base);
-	print("_acme-challenge will be prepended to the hostname. Subdomains are fully supported.\n");
-	print("Without a txtvalue, the corresponding record will be deleted! TTL is set to 3600.\n\n");
-	print("There are --add/--del arguments too. They are only supported as first argument!\n");
-	print("Calling --del without a txtvalue removes all records for the challenge hostname.\n\n");
-	print("It's required to place a file called .desec.ini in your home directory. Example configuration below:\n\n");
-	print("  token = \"your deSEC.io token\"\n\n");
-	print("Required:    PHP 5.5 or newer and cURL/JSON extensions.\n");
-	print("Recommended: PHP INTL extension for IDN (Punycode) support.\n");
-	print("BT & Wiki:   https://github.com/froonix/acme-dns-desec\n\n");
-	print("Usage examples:\n\n");
+	print("[ACME-DNS-DESEC] dns-01 challenge helper script for deSEC.io\n");
+	print("\n");
+	printf("Usage: %s [--add|--del] HOSTNAME [TXTVALUE]\n", $base);
+	printf("       %s  --cleanup    HOSTNAME...\n", $base);
+	printf("       %s  --export     HOSTNAME...\n", $base);
+	print("\n");
+	print("The string \"_acme-challenge.\" will be prepended to HOSTNAME. Subdomains are fully supported.\n");
+	print("The corresponding record(s) will be deleted without a TXTVALUE! Custom TTLs are not supported.\n");
+	print("\n");
+	print("There are --add/--del arguments too. However, they are only supported as first argument!\n");
+	print("Calling --del without a TXTVALUE removes all existing records for the challenge HOSTNAME.\n");
+	print("\n");
+	print("--------------\n");
+	print(" REQUIREMENTS \n");
+	print("--------------\n");
+	print("\n");
+	print("  PHP 5.5 or newer with cURL and JSON extensions.\n");
+	print("  Optional: INTL extension for punycode domains.\n");
+	print("\n");
+	print("---------------\n");
+	print(" CONFIGURATION \n");
+	print("---------------\n");
+	print("\n");
+	print("  It's required to place a file called .desec.ini in your home directory.\n");
+	print("  Example configuration:\n");
+	print("\n");
+	print("    token = \"your deSEC.io token\"\n");
+	print("\n");
+	print("---------\n");
+	print(" LOGGING \n");
+	print("---------\n");
+	print("\n");
+	print("  This script logs all API requests to the system-wide syslog.\n");
+	print("\n");
+	print("----------\n");
+	print(" EXAMPLES \n");
+	print("----------\n");
+	print("\n");
 	print("  # Add TXT record _acme-challenge.example.org with content \"123\"\n");
-	printf("  %s example.org 123\n\n", $base);
+	printf("  %s example.org 123\n", $base);
+	print("\n");
 	print("  # Add TXT record _acme-challenge.example.org with content \"123\"\n");
-	printf("  %s --add example.org 123\n\n", $base);
+	printf("  %s --add example.org 123\n", $base);
+	print("\n");
 	print("  # Delete TXT record _acme-challenge.example.org with content \"123\"\n");
-	printf("  %s --del example.org 123\n\n", $base);
+	printf("  %s --del example.org 123\n", $base);
+	print("\n");
 	print("  # Delete all TXT records for _acme-challenge.example.org\n");
-	printf("  %s --del example.org\n\n", $base);
+	printf("  %s --del example.org\n", $base);
+	print("\n");
 	print("  # Delete all TXT records for _acme-challenge.example.org\n");
-	printf("  %s example.org\n\n", $base);
+	printf("  %s example.org\n", $base);
+	print("\n");
 	print("  # Delete all challenge records at example.org (incl. subdomains)\n");
-	printf("  %s --cleanup example.org\n\n", $base);
+	printf("  %s --cleanup example.org\n", $base);
+	print("\n");
 	print("  # Create backup of example.org zone\n");
-	printf("  %s --export example.org\n\n", $base);
+	printf("  %s --export example.org\n", $base);
+	print("\n");
+	print("------------\n");
+	print(" REFERENCES \n");
+	print("------------\n");
+	print("\n");
+	print("  Documentation: https://github.com/froonix/acme-dns-desec/wiki\n");
+	print("  Issue tracker: https://github.com/froonix/acme-dns-desec/issues\n");
+	print("  Source code:   https://github.com/froonix/acme-dns-desec\n");
+	print("\n");
 	exit(1);
 }
 
@@ -262,12 +301,12 @@ function error_handler($severity, $message, $file, $line)
 // by Christian Schrötter <cs@fnx.li>
 class deSEC
 {
-	const RETRY_COUNT =      3; // retry failed requests
-	const RETRY_TIME  =     10; // max sleep() at rate limit
-	const RETRY_TIME_CLEANUP = 65; // max sleep() at rate limit during cleanup
-	const MAX_PAGES   =    100; // max supported page count
-	const PAGE_SLEEP  = 250000; // usleep() after each page
-	const DEFAULT_TTL =   3600; // default TTL for records
+	const RETRY_COUNT        =      3; // retry failed requests
+	const RETRY_TIME         =     10; // max sleep() at rate limit
+	const RETRY_TIME_CLEANUP =     65; // max sleep() at rate limit during cleanup
+	const MAX_PAGES          =    100; // max supported page count
+	const PAGE_SLEEP         = 250000; // usleep() after each page
+	const DEFAULT_TTL        =   3600; // default TTL for records
 
 	private $curl   = null;
 	private $token  = null;
