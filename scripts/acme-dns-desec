@@ -147,6 +147,11 @@ if($mode === 'cleanup')
 			$desec->deleteRecords($delete);
 			$deleted += $c;
 		}
+
+		// Be nice to the API: RRset modifications are rate limited per
+		// domain (2/s, 15/min, 100/h). Slow down bulk cleanup and let the
+		// 429 handling (see doRequest) take care of the rest.
+		usleep(self::DOMAIN_SLEEP);
 	}
 
 	printf("%s%d ACME TXT record(s) deleted!\n", ($deleted ? "\n" : ""), $deleted);
@@ -260,9 +265,10 @@ function error_handler($severity, $message, $file, $line)
 class deSEC
 {
 	const RETRY_COUNT =      3; // retry failed requests
-	const RETRY_TIME  =     10; // max sleep() at rate limit
+	const RETRY_TIME  =     60; // max sleep() at rate limit (deSEC sliding windows can be up to 60s)
 	const MAX_PAGES   =    100; // max supported page count
 	const PAGE_SLEEP  = 250000; // usleep() after each page
+	const DOMAIN_SLEEP= 500000; // usleep() after each domain in bulk (--cleanup) mode
 	const DEFAULT_TTL =   3600; // default TTL for records
 
 	private $curl   = null;
@@ -409,6 +415,11 @@ class deSEC
 
 					return $this->doRequest($request, $method, $data, $plain, $try + 1);
 				}
+
+				// The server asked us to wait too long (or the rate limit is
+				// exhausted for a longer period, e.g. the daily per-domain
+				// quota): fail with a useful message instead of a plain code.
+				throw new deSECException(sprintf('Rate limit reached! Retry-After: %d second(s), retry limit: %d', max(0, $retry - $time), self::RETRY_COUNT), $code);
 			}
 
 			throw new deSECException(isset($return['detail']) ? $return['detail'] : null, $code);
