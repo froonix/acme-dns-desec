@@ -124,6 +124,9 @@ $desec->setAuthData($ini['token']);
 
 if($mode === 'cleanup')
 {
+	// Bulk cleanups may hit the per-minute rate limits, so wait longer.
+	$desec->setRetryTime(deSEC::RETRY_TIME_CLEANUP);
+
 	$deleted = 0;
 	foreach($domains as $domain)
 	{
@@ -261,6 +264,7 @@ class deSEC
 {
 	const RETRY_COUNT =      3; // retry failed requests
 	const RETRY_TIME  =     10; // max sleep() at rate limit
+	const RETRY_TIME_CLEANUP = 65; // max sleep() at rate limit during cleanup
 	const MAX_PAGES   =    100; // max supported page count
 	const PAGE_SLEEP  = 250000; // usleep() after each page
 	const DEFAULT_TTL =   3600; // default TTL for records
@@ -268,6 +272,7 @@ class deSEC
 	private $curl   = null;
 	private $token  = null;
 	private $header = null;
+	private $retryTime = self::RETRY_TIME;
 
 	public function __construct()
 	{
@@ -297,6 +302,11 @@ class deSEC
 				'Authorization: Token ' . $this->token,
 			]
 		);
+	}
+
+	public function setRetryTime($seconds)
+	{
+		$this->retryTime = (int) $seconds;
 	}
 
 	private function initializeOptions()
@@ -401,9 +411,12 @@ class deSEC
 					$retry = (int) strtotime($this->header['retry-after']);
 				}
 
-				if($retry > $time && ($retry - $time) <= self::RETRY_TIME)
+				if($retry > $time && ($retry - $time) <= $this->retryTime)
 				{
-					syslog(LOG_DEBUG, sprintf('Rate limit reached! Next try in %d second(s)...', $retry - $time));
+					$message = sprintf('Rate limit reached! Next try in %d second(s)...', $retry - $time);
+
+					syslog(LOG_DEBUG, $message);
+					fwrite(STDERR, $message . "\n");
 
 					sleep($retry - $time + 1);
 
